@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One Point Voter Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --white: #ffffff;
+    --blue: #1565C0;
+    --blue-dark: #0D47A1;
+    --blue-light: #1976D2;
+    --blue-pale: #E3F2FD;
+    --orange: #F57C00;
+    --orange-light: #FF9800;
+    --orange-pale: #FFF3E0;
+    --green: #2E7D32;
+    --red: #C62828;
+    --text: #1a2332;
+    --muted: #5a6a7a;
+    --border: #dce5ef;
+    --card-shadow: 0 2px 12px rgba(21,101,192,0.10);
+    --card-hover: 0 6px 24px rgba(21,101,192,0.18);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Hind Siliguri','Poppins',sans-serif; min-height:100vh; }
+
+  /* HEADER */
+  .site-header {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 60%, var(--blue-light) 100%);
+    padding:0;
+    box-shadow: 0 4px 20px rgba(13,71,161,0.4);
+    position:sticky; top:0; z-index:50;
+  }
+  .header-inner {
+    max-width:960px; margin:0 auto; padding:14px 20px;
+    display:flex; align-items:center; gap:16px;
+  }
+  .header-logo {
+    width:64px; height:64px; object-fit:contain;
+    border-radius:12px; background:white; padding:4px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.25); flex-shrink:0;
+  }
+  .header-text { flex:1; }
+  .app-name {
+    font-family:'Poppins',sans-serif; font-size:1.45rem;
+    font-weight:800; color:#fff; line-height:1.1;
+  }
+  .app-name span { color:var(--orange-light); }
+  .app-sub { font-size:0.78rem; color:rgba(255,255,255,0.75); margin-top:3px; }
+  .header-badge {
+    background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2);
+    color:#fff; font-size:0.68rem; padding:4px 10px; border-radius:20px;
+    font-weight:600; white-space:nowrap;
+  }
+
+  /* STATS RIBBON */
+  .stats-ribbon {
+    background:var(--orange); padding:7px 20px;
+    text-align:center; font-size:0.78rem; color:#fff; font-weight:600;
+  }
+
+  /* MAIN */
+  .container { max-width:960px; margin:0 auto; padding:28px 20px 20px; }
+
+  /* SEARCH CARD */
+  .search-card {
+    background:var(--white); border-radius:16px; padding:28px;
+    box-shadow:var(--card-shadow); border:1px solid var(--border);
+    margin-bottom:24px; position:relative; overflow:hidden;
+  }
+  .search-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:4px;
+    background:linear-gradient(90deg, var(--blue), var(--orange), var(--blue));
+  }
+  .card-title {
+    font-family:'Poppins',sans-serif; font-size:1rem; font-weight:700;
+    color:var(--blue-dark); margin-bottom:20px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .card-title::before {
+    content:''; display:inline-block; width:4px; height:18px;
+    background:var(--orange); border-radius:2px;
+  }
+
+  /* FORM */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:0.78rem; font-weight:600; color:var(--blue-dark); }
+  .input-wrap { position:relative; }
+  select, input[type="text"] {
+    width:100%; background:#f7faff; border:1.5px solid var(--border);
+    color:var(--text); padding:11px 40px 11px 14px;
+    font-family:'Hind Siliguri',sans-serif; font-size:0.95rem;
+    border-radius:10px; outline:none; transition:border-color 0.2s,box-shadow 0.2s;
+    appearance:none; -webkit-appearance:none;
+  }
+  select:focus, input[type="text"]:focus {
+    border-color:var(--blue); box-shadow:0 0 0 3px rgba(21,101,192,0.12); background:#fff;
+  }
+  .select-icon {
+    position:absolute; right:13px; top:50%; transform:translateY(-50%);
+    color:var(--blue); font-size:0.8rem; pointer-events:none;
+  }
+  .search-row { display:grid; grid-template-columns:1fr auto auto; gap:10px; margin-top:4px; }
+  .btn-search {
+    background:linear-gradient(135deg, var(--blue), var(--blue-light));
+    color:#fff; border:none; padding:12px 28px;
+    font-family:'Poppins',sans-serif; font-size:0.85rem; font-weight:700;
+    border-radius:10px; cursor:pointer; transition:all 0.2s;
+    box-shadow:0 3px 10px rgba(21,101,192,0.35); white-space:nowrap;
+  }
+  .btn-search:hover { transform:translateY(-1px); box-shadow:0 5px 16px rgba(21,101,192,0.45); }
+  .btn-search:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+  .btn-clear {
+    background:#fff; color:var(--muted); border:1.5px solid var(--border);
+    padding:12px 18px; font-family:'Poppins',sans-serif;
+    font-size:0.82rem; font-weight:600; border-radius:10px; cursor:pointer; transition:all 0.2s;
+  }
+  .btn-clear:hover { border-color:var(--red); color:var(--red); }
+
+  /* ERROR */
+  .error-msg {
+    background:#fff3f3; border:1.5px solid #ffcdd2; color:var(--red);
+    padding:12px 16px; border-radius:10px; font-size:0.85rem; font-weight:500;
+    margin-bottom:16px; display:none;
+  }
+
+  /* LOADING */
+  .loading { display:none; text-align:center; padding:50px 20px; }
+  .spinner {
+    width:44px; height:44px; border:3px solid var(--blue-pale);
+    border-top-color:var(--blue); border-radius:50%;
+    animation:spin 0.75s linear infinite; margin:0 auto 14px;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-text { font-size:0.85rem; color:var(--muted); font-weight:500; }
+
+  /* RESULTS */
+  .results-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:14px; padding-bottom:12px; border-bottom:2px solid var(--blue-pale);
+  }
+  .results-count {
+    font-family:'Poppins',sans-serif; font-size:0.88rem; font-weight:700;
+    color:var(--blue-dark); background:var(--blue-pale); padding:5px 14px; border-radius:20px;
+  }
+  .results-page { font-size:0.78rem; color:var(--muted); font-weight:500; }
+
+  /* VOTER CARD */
+  .voter-card {
+    background:var(--white); border-radius:14px; padding:18px 20px;
+    margin-bottom:12px; border:1.5px solid var(--border);
+    box-shadow:var(--card-shadow); transition:all 0.2s;
+    animation:slideUp 0.3s ease both;
+  }
+  @keyframes slideUp {
+    from { opacity:0; transform:translateY(8px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .voter-card:hover { box-shadow:var(--card-hover); border-color:rgba(21,101,192,0.3); transform:translateY(-1px); }
+  .voter-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:14px; gap:10px; }
+  .voter-name-wrap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .voter-name { font-family:'Poppins',sans-serif; font-size:1.1rem; font-weight:700; color:var(--blue-dark); }
+  .gender-badge { font-size:0.65rem; font-weight:700; padding:3px 9px; border-radius:20px; font-family:'Poppins',sans-serif; }
+  .gender-badge.male { background:#E3F2FD; color:#1565C0; border:1px solid #90CAF9; }
+  .gender-badge.female { background:#FCE4EC; color:#880E4F; border:1px solid #F48FB1; }
+  .gender-badge.other { background:#F3E5F5; color:#6A1B9A; border:1px solid #CE93D8; }
+  .voter-id-badge {
+    background:var(--orange-pale); border:1.5px solid #FFCC02; color:var(--orange);
+    font-family:'Poppins',sans-serif; font-size:0.7rem; font-weight:700;
+    padding:4px 12px; border-radius:8px; white-space:nowrap; flex-shrink:0;
+  }
+  .voter-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 20px; margin-bottom:12px; }
+  .field-label { font-size:0.65rem; font-weight:700; color:var(--muted); letter-spacing:0.8px; text-transform:uppercase; margin-bottom:2px; }
+  .field-value { font-size:0.92rem; color:var(--text); font-weight:500; }
+  .voter-location {
+    background:#f7faff; border:1px solid var(--border); border-radius:8px;
+    padding:8px 12px; font-size:0.75rem; color:var(--muted); font-weight:500;
+    display:flex; align-items:center; gap:6px;
+  }
+
+  /* EMPTY */
+  .empty-state {
+    text-align:center; padding:60px 20px; background:var(--white);
+    border-radius:16px; border:1.5px solid var(--border);
+  }
+  .empty-icon { font-size:3.5rem; margin-bottom:14px; }
+  .empty-title { font-family:'Poppins',sans-serif; font-size:1rem; font-weight:600; color:var(--muted); }
+
+  /* PAGINATION */
+  .pagination { display:flex; align-items:center; justify-content:center; gap:6px; padding:24px 0 10px; flex-wrap:wrap; }
+  .page-btn {
+    background:var(--white); border:1.5px solid var(--border); color:var(--muted);
+    width:38px; height:38px; font-family:'Poppins',sans-serif; font-size:0.8rem; font-weight:600;
+    cursor:pointer; border-radius:8px; transition:all 0.15s; display:flex; align-items:center; justify-content:center;
+  }
+  .page-btn:hover { border-color:var(--blue); color:var(--blue); background:var(--blue-pale); }
+  .page-btn.active { background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 2px 8px rgba(21,101,192,0.35); }
+  .page-info { font-size:0.75rem; color:var(--muted); padding:0 6px; font-weight:500; }
+
+  /* FOOTER */
+  .site-footer {
+    background:linear-gradient(135deg, var(--blue-dark), #1a237e);
+    padding:22px 20px; text-align:center; margin-top:20px;
+  }
+  .footer-logo-row { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:10px; }
+  .footer-logo { width:46px; height:46px; object-fit:contain; border-radius:10px; background:white; padding:3px; box-shadow:0 2px 8px rgba(0,0,0,0.3); }
+  .footer-appname { font-family:'Poppins',sans-serif; font-size:1.05rem; font-weight:800; color:#fff; }
+  .footer-appname span { color:var(--orange-light); }
+  .footer-divider { width:60px; height:2px; background:rgba(255,152,0,0.5); margin:10px auto; border-radius:1px; }
+  .footer-dev { font-size:0.8rem; color:rgba(255,255,255,0.55); }
+  .footer-dev strong { color:var(--orange-light); font-weight:700; font-size:0.9rem; }
+  .footer-copy { font-size:0.68rem; color:rgba(255,255,255,0.3); margin-top:6px; }
+
+  /* DB OVERLAY */
+  #dbOverlay {
+    position:fixed; inset:0;
+    background:linear-gradient(160deg, var(--blue-dark) 0%, #1a237e 100%);
+    z-index:200; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .overlay-logo {
+    width:110px; height:110px; object-fit:contain; border-radius:20px;
+    background:white; padding:8px; box-shadow:0 8px 40px rgba(0,0,0,0.4);
+    margin-bottom:20px; animation:pulse 2s ease infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow:0 8px 40px rgba(0,0,0,0.4); }
+    50% { box-shadow:0 8px 60px rgba(255,152,0,0.5); }
+  }
+  .overlay-title { font-family:'Poppins',sans-serif; font-size:1.7rem; font-weight:800; color:#fff; text-align:center; margin-bottom:4px; }
+  .overlay-title span { color:var(--orange-light); }
+  .overlay-sub { font-size:0.8rem; color:rgba(255,255,255,0.55); margin-bottom:28px; text-align:center; }
+  .overlay-status { font-size:0.78rem; color:rgba(255,255,255,0.75); margin-bottom:14px; font-weight:500; text-align:center; }
+  .progress-bar { width:260px; height:6px; background:rgba(255,255,255,0.15); border-radius:3px; overflow:hidden; margin-bottom:20px; }
+  .progress-fill { height:100%; background:linear-gradient(90deg, var(--orange), var(--orange-light)); width:0%; transition:width 0.3s; border-radius:3px; }
+  .overlay-dev { font-size:0.72rem; color:rgba(255,255,255,0.4); }
+  .overlay-dev strong { color:var(--orange-light); }
+
+  @media (max-width:600px) {
+    .form-grid { grid-template-columns:1fr; }
+    .voter-grid { grid-template-columns:1fr; }
+    .voter-top { flex-direction:column; align-items:flex-start; }
+    .search-row { grid-template-columns:1fr 1fr; }
+    .search-row .input-wrap { grid-column:1/-1; }
+    .app-name { font-size:1.1rem; }
+    .header-logo { width:50px; height:50px; }
+    .header-badge { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- DB OVERLAY -->
+<div id="dbOverlay">
+  <img src="logo.jpg" alt="One Point" class="overlay-logo">
+  <div class="overlay-title">One <span>Point</span> Voter Finder</div>
+  <div class="overlay-sub">রাঙ্গামাটি জেলা — ভোটার তথ্য সিস্টেম</div>
+  <div class="overlay-status" id="dbStatus">ডেটাবেস প্রস্তুত হচ্ছে...</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="overlay-dev">Developed by <strong>Freelancer Rakib</strong></div>
+</div>
+
+<!-- HEADER -->
+<div class="site-header">
+  <div class="header-inner">
+    <img src="logo.jpg" alt="One Point Logo" class="header-logo">
+    <div class="header-text">
+      <div class="app-name">One <span>Point</span> Voter Finder</div>
+      <div class="app-sub">রাঙ্গামাটি জেলা — ভোটার তথ্য অনুসন্ধান সিস্টেম</div>
+    </div>
+    <div class="header-badge">🗳️ BD Voter</div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-ribbon" id="statsBar">ডেটাবেস লোড হচ্ছে...</div>
+
+<!-- MAIN -->
+<div class="container">
+  <div class="search-card">
+    <div class="card-title">ভোটার অনুসন্ধান করুন</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>উপজেলা নির্বাচন করুন</label>
+        <div class="input-wrap">
+          <select id="upazilaSelect" onchange="onUpazilaChange()">
+            <option value="">— সব উপজেলা —</option>
+          </select>
+          <span class="select-icon">▾</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>ইউনিয়ন / ওয়ার্ড নির্বাচন করুন</label>
+        <div class="input-wrap">
+          <select id="unionSelect">
+            <option value="">— সব ইউনিয়ন —</option>
+          </select>
+          <span class="select-icon">▾</span>
+        </div>
+      </div>
+      <div class="form-group full">
+        <label>অনুসন্ধানের ধরন</label>
+        <div class="input-wrap">
+          <select id="searchType" onchange="updatePlaceholder()">
+            <option value="নাম">নাম দিয়ে খুঁজুন</option>
+            <option value="পিতা">পিতার নাম দিয়ে খুঁজুন</option>
+            <option value="মাতা">মাতার নাম দিয়ে খুঁজুন</option>
+            <option value="ভোটার_নং">ভোটার নম্বর দিয়ে খুঁজুন</option>
+          </select>
+          <span class="select-icon">▾</span>
+        </div>
+      </div>
+    </div>
+    <div class="search-row">
+      <div class="input-wrap">
+        <input type="text" id="searchInput" placeholder="নাম লিখুন এবং খুঁজুন..." onkeypress="if(event.key==='Enter') doSearch()">
+      </div>
+      <button class="btn-clear" onclick="clearSearch()">পরিষ্কার</button>
+      <button class="btn-search" id="searchBtn" onclick="doSearch()">🔍 খুঁজুন</button>
+    </div>
+  </div>
+
+  <div id="errorDiv" class="error-msg"></div>
+  <div class="loading" id="loadingDiv"><div class="spinner"></div><div class="loading-text">অনুসন্ধান করা হচ্ছে...</div></div>
+  <div id="resultsContainer"></div>
+  <div id="pagination" class="pagination"></div>
+</div>
+
+<!-- FOOTER -->
+<footer class="site-footer">
+  <div class="footer-logo-row">
+    <img src="logo.jpg" alt="logo" class="footer-logo">
+    <div class="footer-appname">One <span>Point</span> Voter Finder</div>
+  </div>
+  <div class="footer-divider"></div>
+  <div class="footer-dev">Developed by <strong>Freelancer Rakib</strong></div>
+  <div class="footer-copy">রাঙ্গামাটি জেলা ভোটার তথ্য সিস্টেম &copy; 2025</div>
+</footer>
+
+<script>
+let DB = {}, STRUCTURE = {}, allResults = [], currentPage = 1;
+const PER_PAGE = 20;
+
+async function initDB() {
+  try {
+    const res = await fetch('manifest.json');
+    const manifest = await res.json();
+    STRUCTURE = manifest.structure;
+    const chunks = manifest.chunks;
+
+    const sel = document.getElementById('upazilaSelect');
+    Object.keys(STRUCTURE).sort().forEach(up => {
+      const o = document.createElement('option');
+      o.value = up; o.textContent = up; sel.appendChild(o);
+    });
+
+    let loaded = 0;
+    for (const chunk of chunks) {
+      try { DB[chunk] = await (await fetch(`data/${chunk}.json`)).json(); } catch(e){}
+      loaded++;
+      const pct = Math.round(loaded/chunks.length*100);
+      document.getElementById('progressFill').style.width = pct+'%';
+      document.getElementById('dbStatus').textContent = `লোড হচ্ছে... ${loaded}/${chunks.length} (${pct}%)`;
+    }
+
+    const total = Object.values(DB).reduce((s,a)=>s+a.length,0);
+    document.getElementById('dbStatus').textContent = `✅ সম্পন্ন! ${total.toLocaleString()} ভোটার লোড হয়েছে`;
+    setTimeout(()=>{
+      document.getElementById('dbOverlay').style.display='none';
+      document.getElementById('statsBar').textContent =
+        `মোট ভোটার: ${total.toLocaleString()} জন  |  উপজেলা: ${Object.keys(STRUCTURE).length}টি  |  ইউনিয়ন/ওয়ার্ড: ${chunks.length}টি  —  রাঙ্গামাটি জেলা ২০২৫`;
+    }, 700);
+  } catch(e) {
+    document.getElementById('dbStatus').textContent = '❌ ত্রুটি! ফাইল লোড করা যাচ্ছে না।';
+  }
+}
+
+function onUpazilaChange() {
+  const up = document.getElementById('upazilaSelect').value;
+  const us = document.getElementById('unionSelect');
+  us.innerHTML = '<option value="">— সব ইউনিয়ন —</option>';
+  if (up && STRUCTURE[up]) {
+    Object.keys(STRUCTURE[up]).sort().forEach(u=>{
+      const o=document.createElement('option'); o.value=u; o.textContent=u; us.appendChild(o);
+    });
+  }
+}
+
+function updatePlaceholder() {
+  const t = document.getElementById('searchType').value;
+  const p = {'নাম':'নাম লিখুন...','পিতা':'পিতার নাম লিখুন...','মাতা':'মাতার নাম লিখুন...','ভোটার_নং':'ভোটার নম্বর লিখুন...'};
+  document.getElementById('searchInput').placeholder = p[t]||'লিখুন...';
+}
+
+function getPool() {
+  const up = document.getElementById('upazilaSelect').value;
+  const un = document.getElementById('unionSelect').value;
+  if (up && un) { const k=`${up}__${un.replace(/ /g,'_')}`; return DB[k]||[]; }
+  if (up) return Object.entries(DB).filter(([k])=>k.startsWith(up+'__')).flatMap(([,v])=>v);
+  return Object.values(DB).flat();
+}
+
+function norm(t){ return (t||'').toLowerCase().replace(/\s+/g,' ').trim(); }
+
+function doSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  const type = document.getElementById('searchType').value;
+  hideError(); clearResults();
+  if (!q || q.length<2) { showError('কমপক্ষে ২টি অক্ষর লিখুন।'); return; }
+  showLoading(true);
+  setTimeout(()=>{
+    try {
+      const pool=getPool(), nq=norm(q);
+      allResults=pool.filter(v=>norm(v[type]||'').includes(nq));
+      showLoading(false); renderResults(1);
+    } catch(e){ showLoading(false); showError('অনুসন্ধানে সমস্যা হয়েছে।'); }
+  },50);
+}
+
+function renderResults(page) {
+  currentPage=page;
+  const c=document.getElementById('resultsContainer'), pag=document.getElementById('pagination');
+  c.innerHTML=''; pag.innerHTML='';
+
+  if(allResults.length===0){
+    c.innerHTML=`<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">কোনো তথ্য পাওয়া যায়নি</div></div>`;
+    return;
+  }
+
+  const tp=Math.ceil(allResults.length/PER_PAGE);
+  const items=allResults.slice((page-1)*PER_PAGE, page*PER_PAGE);
+
+  const hdr=document.createElement('div'); hdr.className='results-header';
+  hdr.innerHTML=`<div class="results-count">🗳️ ${allResults.length.toLocaleString()} জন পাওয়া গেছে</div><div class="results-page">পৃষ্ঠা ${page}/${tp}</div>`;
+  c.appendChild(hdr);
+
+  items.forEach((v,i)=>{
+    const card=document.createElement('div'); card.className='voter-card';
+    card.style.animationDelay=(i*0.025)+'s';
+    const gc=v.লিঙ্গ==='পুরুষ'?'male':v.লিঙ্গ==='মহিলা'?'female':'other';
+    card.innerHTML=`
+      <div class="voter-top">
+        <div class="voter-name-wrap">
+          <div class="voter-name">${v.নাম||'—'}</div>
+          <span class="gender-badge ${gc}">${v.লিঙ্গ||''}</span>
+        </div>
+        <div class="voter-id-badge">ভোটার নং: ${v.ভোটার_নং||'—'}</div>
+      </div>
+      <div class="voter-grid">
+        <div class="voter-field"><div class="field-label">পিতা</div><div class="field-value">${v.পিতা||'—'}</div></div>
+        <div class="voter-field"><div class="field-label">মাতা</div><div class="field-value">${v.মাতা||'—'}</div></div>
+        <div class="voter-field"><div class="field-label">জন্ম তারিখ</div><div class="field-value">${v.জন্ম_তারিখ||'—'}</div></div>
+        <div class="voter-field"><div class="field-label">পেশা</div><div class="field-value">${v.পেশা||'—'}</div></div>
+        <div class="voter-field" style="grid-column:1/-1"><div class="field-label">ঠিকানা</div><div class="field-value">${v.ঠিকানা||'—'}</div></div>
+      </div>
+      <div class="voter-location">📍 ${v.উপজেলা||''} › ${v.ইউনিয়ন||''} › ওয়ার্ড ${v.ওয়ার্ড||''}</div>`;
+    c.appendChild(card);
+  });
+
+  if(tp>1){
+    let sp=Math.max(1,page-3), ep=Math.min(tp,sp+6);
+    if(ep-sp<6) sp=Math.max(1,ep-6);
+    if(page>1) addPBtn(pag,'‹',()=>{renderResults(page-1);window.scrollTo(0,0);});
+    for(let p=sp;p<=ep;p++) addPBtn(pag,p,(pp=>()=>{renderResults(pp);window.scrollTo(0,0);})(p),p===page);
+    const inf=document.createElement('div'); inf.className='page-info'; inf.textContent=`${page}/${tp}`; pag.appendChild(inf);
+    if(page<tp) addPBtn(pag,'›',()=>{renderResults(page+1);window.scrollTo(0,0);});
+  }
+}
+
+function addPBtn(par,lbl,fn,active=false){
+  const b=document.createElement('button'); b.className='page-btn'+(active?' active':'');
+  b.textContent=lbl; b.onclick=fn; par.appendChild(b);
+}
+
+function clearResults(){ document.getElementById('resultsContainer').innerHTML=''; document.getElementById('pagination').innerHTML=''; allResults=[]; }
+function clearSearch(){ document.getElementById('searchInput').value=''; document.getElementById('upazilaSelect').value=''; document.getElementById('unionSelect').innerHTML='<option value="">— সব ইউনিয়ন —</option>'; document.getElementById('searchType').value='নাম'; updatePlaceholder(); clearResults(); hideError(); }
+function showLoading(s){ document.getElementById('loadingDiv').style.display=s?'block':'none'; document.getElementById('searchBtn').disabled=s; }
+function showError(m){ const e=document.getElementById('errorDiv'); e.textContent='⚠️ '+m; e.style.display='block'; }
+function hideError(){ document.getElementById('errorDiv').style.display='none'; }
+
+initDB();
+</script>
+</body>
+</html>
